@@ -16,7 +16,10 @@ jobs:
   train:
     runs-on: ubuntu-latest
     env:
-      MLFLOW_TRACKING_URI: sqlite:///mlflow.db
+      MLFLOW_TRACKING_URI: https://dagshub.com/ponmalargs/mle_mlops_project.mlflow/
+      MLFLOW_TRACKING_USERNAME: ${{ secrets.DAGSHUB_USER }}
+      MLFLOW_TRACKING_PASSWORD: ${{ secrets.DAGSHUB_TOKEN }}
+
 
     steps:
       - name: Check out code
@@ -46,13 +49,13 @@ jobs:
       - name: Show metrics
         run: uv run dvc metrics show
 
-      - name: Upload MLflow store, model and metrics
-        uses: actions/upload-artifact@v4
-        with:
-          name: training-run-${{ github.run_number }}
-          path: |
-            mlflow.db
-            mlruns/
-            models/
-            metrics.json
-          if-no-files-found: warn
+      # - name: Upload MLflow store, model and metrics
+      #   uses: actions/upload-artifact@v4
+      #   with:
+      #     name: training-run-${{ github.run_number }}
+      #     path: |
+      #       mlflow.db
+      #       mlruns/
+      #       models/
+      #       metrics.json
+      #     if-no-files-found: warn
