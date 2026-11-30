@@ -1,0 +1,12 @@
+stages:
+  train:
+    cmd: uv run python -m src.train --year 2024 --month 1
+    deps:
+      - data/green_tripdata_2024-01.parquet
+      - src/preprocess.py
+      - src/train.py
+    outs:
+      - models/pipeline.skops
+    metrics:
+      - metrics.json:
+          cache: false

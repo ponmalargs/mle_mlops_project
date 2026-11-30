@@ -1,0 +1,26 @@
+schema: '2.0'
+stages:
+  train:
+    cmd: uv run python -m src.train --year 2024 --month 1
+    deps:
+    - path: data/green_tripdata_2024-01.parquet
+      hash: md5
+      md5: 33f3af0093a4bea95512fbd0df7f1b84
+      size: 1362284
+    - path: src/preprocess.py
+      hash: md5
+      md5: fa28d564196259fc78184ac93b541ade
+      size: 1228
+    - path: src/train.py
+      hash: md5
+      md5: 9843c7bb9b9fc4ea53623ab61f27e637
+      size: 3851
+    outs:
+    - path: metrics.json
+      hash: md5
+      md5: 4a9d8468aac7074b33a9dfeb3364fc0a
+      size: 33
+    - path: models/pipeline.skops
+      hash: md5
+      md5: 41251a7293be86df9f4b0bafc222ab21
+      size: 435452
