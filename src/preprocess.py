@@ -1,0 +1,33 @@
+from pathlib import Path
+from urllib.request import urlretrieve
+
+import pandas as pd
+
+FEATURES = ["PULocationID", "DOLocationID", "trip_distance"]
+CATEGORICAL = ["PULocationID", "DOLocationID"]
+TARGET = "duration"
+BASE_URL = "https://d37ci6vzurychx.cloudfront.net/trip-data"
+
+
+def data_path(year: int, month: int, color: str = "green", data_dir: Path = Path("data")) -> Path:
+    return data_dir / f"{color}_tripdata_{year}-{month:02d}.parquet"
+
+
+def download_data(year: int, month: int, color: str = "green") -> Path:
+    path = data_path(year, month, color)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not path.exists():
+        urlretrieve(f"{BASE_URL}/{path.name}", path)
+    return path
+
+
+def preprocess(df: pd.DataFrame) -> pd.DataFrame:
+    """Compute duration, drop outliers, and cast zone IDs to categories."""
+    df = df.copy()  # don't mutate the caller's DataFrame
+    df[TARGET] = (
+        df["lpep_dropoff_datetime"] - df["lpep_pickup_datetime"]
+    ).dt.total_seconds() / 60
+    mask = df[TARGET].between(1, 60) & df["trip_distance"].between(0.1, 100)
+    df = df.loc[mask, FEATURES + [TARGET]].copy()
+    df[CATEGORICAL] = df[CATEGORICAL].astype(str)
+    return df
