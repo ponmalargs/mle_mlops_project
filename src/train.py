@@ -1,5 +1,5 @@
 import argparse
-import os
+
 from pathlib import Path
 
 import json
@@ -8,7 +8,6 @@ import yaml
 import mlflow
 import pandas as pd
 import skops.io as sio
-from dotenv import load_dotenv
 from mlflow import MlflowClient
 from mlflow.exceptions import MlflowException
 from sklearn.feature_extraction import DictVectorizer
@@ -18,10 +17,11 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline, make_pipeline
 
 from src.preprocess import FEATURES, TARGET, download_data, preprocess
+from src.config import EXPERIMENT_NAME, METRICS_PATH, MLFLOW_TRACKING_URI, MODEL_ALIAS, MODEL_NAME, MODEL_PATH
 
-EXPERIMENT = "green-taxi-monitoring"
-MODEL_NAME = "green-taxi-ride-duration"
-MODEL_PATH = Path("models/pipeline.skops")
+# EXPERIMENT = "green-taxi-monitoring"
+# MODEL_NAME = "green-taxi-ride-duration"
+# MODEL_PATH = Path("models/pipeline.skops")
 
 
 def split(df: pd.DataFrame, test_size=0.2, random_state=42):
@@ -55,14 +55,14 @@ def register(model_info, run_id: str) -> str:
         name=MODEL_NAME, source=model_info.model_uri,
         model_id=model_info.model_id, run_id=run_id,
     )
-    client.set_registered_model_alias(MODEL_NAME, "production", mv.version)
+    client.set_registered_model_alias(MODEL_NAME, MODEL_ALIAS, mv.version)
     return mv.version
 
 
 def main(year: int, month: int, color: str = "green") -> float:
-    load_dotenv()
-    mlflow.set_tracking_uri(os.getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db"))
-    mlflow.set_experiment(EXPERIMENT)
+    
+    mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
+    mlflow.set_experiment(EXPERIMENT_NAME)
 
     #df = preprocess(pd.read_parquet(download_data(year, month, color)))
     path = download_data(year, month, color)
@@ -81,7 +81,7 @@ def main(year: int, month: int, color: str = "green") -> float:
         mlflow.log_metric("rmse", rmse)
 
         mlflow.set_tag("data_md5", data_version(path))
-        Path("metrics.json").write_text(json.dumps({"rmse": rmse}, indent=2))
+        METRICS_PATH.write_text(json.dumps({"rmse": rmse}, indent=2))
 
         MODEL_PATH.parent.mkdir(exist_ok=True)
         sio.dump(pipeline, MODEL_PATH)  # predictable local artifact

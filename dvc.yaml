@@ -3,6 +3,7 @@ stages:
     cmd: uv run python -m src.train --year 2024 --month 1
     deps:
       - data/green_tripdata_2024-01.parquet
+      - src/config.py
       - src/preprocess.py
       - src/train.py
     outs:

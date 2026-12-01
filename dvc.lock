@@ -7,14 +7,18 @@ stages:
       hash: md5
       md5: 33f3af0093a4bea95512fbd0df7f1b84
       size: 1362284
+    - path: src/config.py
+      hash: md5
+      md5: 69ec8e57cda53a5aeae622e84e66eb8b
+      size: 478
     - path: src/preprocess.py
       hash: md5
       md5: e148a09edc939ad09a856064310d9338
       size: 1456
     - path: src/train.py
       hash: md5
-      md5: 9843c7bb9b9fc4ea53623ab61f27e637
-      size: 3851
+      md5: eedf3736fdda8b4952bec78046fb7e69
+      size: 3875
     outs:
     - path: metrics.json
       hash: md5
@@ -22,5 +26,5 @@ stages:
       size: 33
     - path: models/pipeline.skops
       hash: md5
-      md5: d6564fc2bd40cae385e5a098a10d3b3f
+      md5: f4002bba8b64d2032a4070d1b95c48a4
       size: 435452
