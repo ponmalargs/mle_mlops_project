@@ -20,6 +20,11 @@ def download_data(year: int, month: int, color: str = "green") -> Path:
         urlretrieve(f"{BASE_URL}/{path.name}", path)
     return path
 
+def prepare_features(df: pd.DataFrame) -> pd.DataFrame:
+    """Select model inputs and cast zone IDs to categories (used in training AND serving)."""
+    X = df[FEATURES].copy()
+    X[CATEGORICAL] = X[CATEGORICAL].astype(str)
+    return X
 
 def preprocess(df: pd.DataFrame) -> pd.DataFrame:
     """Compute duration, drop outliers, and cast zone IDs to categories."""
@@ -28,6 +33,7 @@ def preprocess(df: pd.DataFrame) -> pd.DataFrame:
         df["lpep_dropoff_datetime"] - df["lpep_pickup_datetime"]
     ).dt.total_seconds() / 60
     mask = df[TARGET].between(1, 60) & df["trip_distance"].between(0.1, 100)
-    df = df.loc[mask, FEATURES + [TARGET]].copy()
-    df[CATEGORICAL] = df[CATEGORICAL].astype(str)
-    return df
+    df = df.loc[mask]
+    out = prepare_features(df)
+    out[TARGET] = df[TARGET]
+    return out
