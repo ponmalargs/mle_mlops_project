@@ -2,23 +2,23 @@
   "drifted_columns": 2,
   "drift_share": 0.5,
   "column_scores": {
-    "trip_distance": 0.08418711994346686,
-    "prediction": 0.08297106963353841,
-    "PULocationID": 0.16488667268873544,
-    "DOLocationID": 0.232654326843588
+    "trip_distance": 0.08408251726658762,
+    "prediction": 0.10953409381802565,
+    "PULocationID": 0.20985307944162793,
+    "DOLocationID": 0.30218170734840194
   },
   "column_drift_detected": {
     "trip_distance": false,
-    "prediction": false,
-    "PULocationID": true,
+    "prediction": true,
+    "PULocationID": false,
     "DOLocationID": true
   },
   "methods": {
     "numerical": "wasserstein (drift if >= 0.1)",
-    "categorical": "jensenshannon (drift if >= 0.1)"
+    "categorical": "jensenshannon (drift if >= 0.3)"
   },
   "rmse_reference": 4.752556638273762,
-  "rmse_current": 5.047644035697358,
+  "rmse_current": 5.294361459067492,
   "reference": "2024-01",
   "current": "2024-02"
 }

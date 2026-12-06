@@ -1,9 +1,13 @@
-"""Compare a current batch of predictions with a reference batch using Evidently.
+"""Compare a current batch of predictions with a reference batch using Evidently,
+then publish the results to the Prometheus Pushgateway.
 
 Drift methods:
 - Numerical columns (trip_distance, prediction): Wasserstein distance (normed)
 - Categorical columns (PULocationID, DOLocationID): Jensen-Shannon distance
 Both are distances: 0 = identical, higher = more drift.
+
+The categorical threshold is 0.3 because two samples of 1,000 trips from the
+SAME month already score ~0.2 on the zone columns (measured noise floor).
 """
 import argparse
 import json
@@ -11,6 +15,7 @@ import json
 import pandas as pd
 from evidently import DataDefinition, Dataset, Report
 from evidently.presets import DataDriftPreset
+from prometheus_client import CollectorRegistry, Gauge, push_to_gateway
 from sklearn.metrics import root_mean_squared_error
 
 from src.config import MONITORING_DATA_DIR, REPORT_DIR
@@ -20,7 +25,7 @@ NUMERICAL = ["trip_distance", "prediction"]
 COLUMNS = CATEGORICAL + NUMERICAL
 
 NUM_METHOD, NUM_THRESHOLD = "wasserstein", 0.1      # drift if distance >= 0.1
-CAT_METHOD, CAT_THRESHOLD = "jensenshannon", 0.1    # drift if distance >= 0.1
+CAT_METHOD, CAT_THRESHOLD = "jensenshannon", 0.3    # above the ~0.2 noise floor at n=1000
 
 DEFINITION = DataDefinition(numerical_columns=NUMERICAL, categorical_columns=CATEGORICAL)
 
@@ -66,7 +71,40 @@ def drifted(column: str, score: float) -> bool:
     return score >= threshold
 
 
-def main(reference_period: str, current_period: str) -> dict:
+def publish(summary: dict, gateway: str) -> None:
+    """Push drift and quality metrics to the Prometheus Pushgateway."""
+    registry = CollectorRegistry()
+
+    Gauge("taxi_drift_share", "Share of drifted columns",
+          registry=registry).set(summary["drift_share"])
+    Gauge("taxi_drifted_columns", "Number of drifted columns",
+          registry=registry).set(summary["drifted_columns"])
+
+    scores = Gauge("taxi_column_drift_score", "Drift score per column (distance)",
+                   ["column"], registry=registry)
+    thresholds = Gauge("taxi_column_drift_threshold", "Drift threshold per column",
+                       ["column"], registry=registry)
+    for column, score in summary["column_scores"].items():
+        scores.labels(column=column).set(score)
+        thresholds.labels(column=column).set(
+            NUM_THRESHOLD if column in NUMERICAL else CAT_THRESHOLD
+        )
+
+    rmse = Gauge("taxi_rmse_minutes", "RMSE of logged predictions vs actual duration",
+                 ["dataset"], registry=registry)
+    rmse.labels(dataset="reference").set(summary["rmse_reference"])
+    rmse.labels(dataset="current").set(summary["rmse_current"])
+
+    push_to_gateway(
+        gateway,
+        job="taxi-monitoring",
+        grouping_key={"reference": summary["reference"], "current": summary["current"]},
+        registry=registry,
+    )
+    print(f"Pushed metrics to {gateway}")
+
+
+def main(reference_period: str, current_period: str, gateway: str | None) -> dict:
     reference, current = load(reference_period), load(current_period)
 
     result = run_drift(reference, current)
@@ -90,6 +128,9 @@ def main(reference_period: str, current_period: str) -> dict:
     (REPORT_DIR / f"{name}.json").write_text(json.dumps(summary, indent=2))
     print(json.dumps(summary, indent=2))
     print(f"Report saved to {html_path}")
+
+    if gateway:
+        publish(summary, gateway)
     return summary
 
 
@@ -97,5 +138,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--reference", default="2024-01")
     p.add_argument("--current", default="2024-02")
+    p.add_argument("--gateway", default="localhost:9091",
+                   help="Pushgateway address; use '' to skip publishing")
     a = p.parse_args()
-    main(a.reference, a.current)
+    main(a.reference, a.current, a.gateway or None)
