@@ -3,13 +3,15 @@ from urllib.request import urlretrieve
 
 import pandas as pd
 
+from src.config import DATA_DIR
+
 FEATURES = ["PULocationID", "DOLocationID", "trip_distance"]
 CATEGORICAL = ["PULocationID", "DOLocationID"]
 TARGET = "duration"
 BASE_URL = "https://d37ci6vzurychx.cloudfront.net/trip-data"
 
 
-def data_path(year: int, month: int, color: str = "green", data_dir: Path = Path("data")) -> Path:
+def data_path(year: int, month: int, color: str = "green", data_dir: Path = DATA_DIR) -> Path:
     return data_dir / f"{color}_tripdata_{year}-{month:02d}.parquet"
 
 

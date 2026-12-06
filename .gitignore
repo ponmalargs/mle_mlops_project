@@ -166,3 +166,6 @@ cython_debug/
 /mlartifacts/
 /mlflow.db*
 /models/
+
+
+monitoring/data/
