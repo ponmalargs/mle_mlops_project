@@ -9,6 +9,7 @@ on:
       - "data/**.dvc"
       - "dvc.yaml"
       - "pyproject.toml"
+      - "params.yaml"
       - "uv.lock"
       - ".github/workflows/train.yaml"
 
@@ -40,11 +41,8 @@ jobs:
           uv run dvc remote modify dagshub --local user "${{ secrets.DAGSHUB_USER }}"
           uv run dvc remote modify dagshub --local password "${{ secrets.DAGSHUB_TOKEN }}"
 
-      - name: Pull training data
-        run: uv run dvc pull data/green_tripdata_2024-01.parquet.dvc
-
-      - name: Train
-        run: uv run dvc repro --force
+      - name: Train (pulls only the data this stage needs)
+        run: uv run dvc repro --force --pull
 
       - name: Show metrics
         run: uv run dvc metrics show

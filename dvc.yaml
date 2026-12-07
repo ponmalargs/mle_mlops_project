@@ -1,11 +1,17 @@
 stages:
   train:
-    cmd: uv run python -m src.train --year 2024 --month 1
+    cmd: >-
+      uv run python -m src.train
+      --year ${data.year} --month ${data.month} --color ${data.color}
     deps:
-      - data/green_tripdata_2024-01.parquet
+      - data/${data.color}_tripdata_${data.year}-${data.month}.parquet
       - src/config.py
       - src/preprocess.py
       - src/train.py
+    params:
+      - data.color
+      - data.year
+      - data.month
     outs:
       - models/pipeline.skops
     metrics:
